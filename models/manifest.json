@@ -1,0 +1,51 @@
+{
+  "featureSpec": "sena-v1",
+  "handLandmarker": {
+    "useLocal": false,
+    "localPath": "models/hand_landmarker.task"
+  },
+  "lsp": {
+    "enabled": false,
+    "modelType": "layers",
+    "modelPath": "models/lsp/model.json",
+    "labelsPath": "models/lsp/labels.json",
+    "sequenceLength": 30,
+    "featuresPerFrame": 132,
+    "threshold": 0.8,
+    "stride": 5,
+    "cooldownMs": 1200
+  },
+  "alphabet": {
+    "letters": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J",
+      "K",
+      "L",
+      "M",
+      "N",
+      "Ñ",
+      "O",
+      "P",
+      "Q",
+      "R",
+      "S",
+      "T",
+      "U",
+      "V",
+      "W",
+      "X",
+      "Y",
+      "Z"
+    ],
+    "usePublished": false,
+    "templatesPath": "models/alfabeto_lsp.json"
+  }
+}

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#050a14" />
+  <meta name="description" content="seña. — Escribe con el alfabeto dactilológico de la Lengua de Señas Peruana (LSP) usando la cámara." />
+  <title>seña. · Reconocimiento de Lengua de Señas</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <!-- Cambia ?v= al publicar una nueva versión para evitar caché antigua -->
+  <link rel="stylesheet" href="styles.css?v=1.1.0" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="seña., inicio">
+      <span class="logo">seña<span class="logo-dot">.</span></span>
+      <span class="brand-sub">Reconocimiento de Lengua de Señas</span>
+    </a>
+    <button id="helpBtn" class="btn btn-ghost" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5"/><circle cx="12" cy="17.5" r=".6" fill="currentColor"/></svg>
+      Ayuda
+    </button>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="eyebrow">Lengua de Señas Peruana · LSP</p>
+      <h1>Tus manos tienen mucho<br class="br-lg" /> que <span class="accent">decir</span></h1>
+      <p class="lead">
+        Deletrea con el alfabeto dactilológico frente a la cámara y seña. lo convierte en texto. Mantén cada letra
+        un instante para escribirla. Todo se procesa en tu dispositivo: ninguna imagen sale de tu navegador.
+      </p>
+    </section>
+
+    <section class="workspace">
+      <!-- ===== Cámara ===== -->
+      <div class="card camera-card">
+        <div class="card-head">
+          <h2>Cámara en vivo</h2>
+          <span id="trackPill" class="pill pill-off"><span class="dot"></span><span id="trackPillText">Cámara apagada</span></span>
+        </div>
+
+        <div id="stage" class="stage">
+          <video id="video" playsinline muted autoplay></video>
+          <canvas id="overlay"></canvas>
+          <div id="stageEmpty" class="stage-empty">
+            <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M22 34V14a4 4 0 0 1 8 0v16m0-2V10a4 4 0 0 1 8 0v18m0-2V14a4 4 0 0 1 8 0v20m0-8a4 4 0 0 1 8 0v12c0 11-8 20-19 20h-2c-6 0-10-3-13-8l-8-13a4 4 0 0 1 6-5l4 5"/></svg>
+            <p>La cámara está apagada</p>
+            <small>Pulsa «Activar cámara» y permite el acceso cuando el navegador lo solicite.</small>
+          </div>
+          <div id="stageLoading" class="stage-loading" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <p id="stageLoadingText">Cargando detector de manos…</p>
+          </div>
+          <div id="stageCue" class="stage-cue" hidden>
+            <span id="stageCueLetter" class="cue-letter">A</span>
+            <span id="stageCueText" class="cue-text">Prepárate…</span>
+          </div>
+          <div id="stageLetter" class="stage-letter" hidden>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-bg" cx="50" cy="50" r="44"/><circle id="stageRing" class="ring-fg" cx="50" cy="50" r="44"/></svg>
+            <span id="stageLetterText">A</span>
+          </div>
+        </div>
+
+        <div id="errorBox" class="error-box" role="alert" hidden></div>
+
+        <div class="controls">
+          <button id="cameraBtn" class="btn btn-primary" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 10l5-3v10l-5-3z"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>
+            <span id="cameraBtnText">Activar cámara</span>
+          </button>
+          <button id="switchBtn" class="btn btn-secondary" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11l-3-3m8 13H9l3 3"/></svg>
+            Cambiar cámara
+          </button>
+          <label class="toggle">
+            <input id="drawToggle" type="checkbox" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            Mostrar puntos
+          </label>
+        </div>
+        <p class="hint" id="cameraHint">Cámara: —</p>
+      </div>
+
+      <!-- ===== Columna lateral ===== -->
+      <div class="side">
+        <div class="card writer-card">
+          <div class="card-head">
+            <h2>Escritura con señas</h2>
+            <span id="spellPill" class="pill pill-off small"><span class="dot"></span><span id="spellPillText">Sin entrenar</span></span>
+          </div>
+
+          <div class="spell-status" id="spellStatus" data-state="pending">
+            <span class="dot"></span>
+            <div>
+              <strong id="spellStatusTitle">Entrena el alfabeto para empezar</strong>
+              <p id="spellStatusText">seña. reconoce las letras comparándolas con muestras de referencia del alfabeto LSP. Pulsa «Entrenar» en el teclado y graba cada letra.</p>
+            </div>
+          </div>
+
+          <div class="cand">
+            <div class="cand-letter-wrap">
+              <span class="result-label">Letra detectada</span>
+              <p id="candLetter" class="cand-letter is-empty">—</p>
+            </div>
+            <div class="cand-meters">
+              <div class="confidence-row"><span>Confianza</span><span id="candConf">—</span></div>
+              <div class="bar"><div id="candConfBar" class="bar-fill" style="width:0%"></div></div>
+              <div class="confidence-row mt"><span>Mantén para escribir</span><span id="holdText">—</span></div>
+              <div class="bar"><div id="holdBar" class="bar-fill bar-hold" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <label class="result-label" for="output">Texto</label>
+          <textarea id="output" class="output" rows="3" placeholder="Lo que deletrees aparecerá aquí…" spellcheck="false"></textarea>
+          <div class="writer-actions">
+            <button id="spaceBtn" class="btn btn-secondary btn-sm" type="button">Espacio</button>
+            <button id="backBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Borrar última letra">⌫ Borrar</button>
+            <button id="clearTextBtn" class="btn btn-ghost btn-sm" type="button">Limpiar</button>
+            <button id="copyBtn" class="btn btn-ghost btn-sm" type="button">Copiar</button>
+            <button id="speakBtn" class="btn btn-ghost btn-sm" type="button">Leer en voz alta</button>
+          </div>
+        </div>
+
+        <div class="card stats-card">
+          <div class="card-head"><h2>Análisis</h2></div>
+          <div class="stats">
+            <div class="stat"><span class="stat-value" id="statHands">0</span><span class="stat-label">Manos detectadas</span></div>
+            <div class="stat"><span class="stat-value" id="statPoints">0</span><span class="stat-label">Puntos seguidos</span></div>
+            <div class="stat"><span class="stat-value" id="statFps">—</span><span class="stat-label">FPS</span></div>
+            <div class="stat"><span class="stat-value" id="statLatency">—</span><span class="stat-label">Latencia (ms)</span></div>
+            <div class="stat"><span class="stat-value" id="statConf">—</span><span class="stat-label">Confianza detección</span></div>
+            <div class="stat"><span class="stat-value stat-small" id="statState">Inactivo</span><span class="stat-label">Seguimiento</span></div>
+          </div>
+          <p class="hint" id="delegateHint">Procesamiento: —</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Teclado dactilológico ===== -->
+    <section class="card keyboard-card" aria-labelledby="kbTitle">
+      <div class="kb-head">
+        <div>
+          <h2 id="kbTitle">Teclado dactilológico LSP</h2>
+          <p class="hint nomt" id="kbSummary">0 de 29 teclas entrenadas</p>
+        </div>
+        <div class="segmented" role="tablist" aria-label="Modo del teclado">
+          <button id="modeWrite" class="seg is-active" type="button" role="tab" aria-selected="true">Escribir</button>
+          <button id="modeTrain" class="seg" type="button" role="tab" aria-selected="false">Entrenar</button>
+        </div>
+      </div>
+
+      <div id="trainPanel" class="train-panel" hidden>
+        <div class="train-info">
+          <span id="trainKey" class="train-key">—</span>
+          <div>
+            <strong id="trainTitle">Elige una tecla</strong>
+            <p id="trainStatus">Toca una letra del teclado para grabar sus muestras, o usa «Entrenar pendientes» para recorrerlas en orden.</p>
+          </div>
+        </div>
+        <div class="train-actions">
+          <button id="trainRecordBtn" class="btn btn-primary btn-sm" type="button" disabled>Grabar muestras</button>
+          <button id="trainAllBtn" class="btn btn-secondary btn-sm" type="button" disabled>Entrenar pendientes</button>
+          <button id="trainClearBtn" class="btn btn-ghost btn-sm" type="button" disabled>Borrar tecla</button>
+        </div>
+      </div>
+
+      <div id="keyboard" class="keyboard" role="group" aria-label="Letras"></div>
+
+      <div class="kb-settings">
+        <label class="field">
+          <span>Mano que deletrea</span>
+          <select id="handSelect" class="input input-sm">
+            <option value="auto">Automática</option>
+            <option value="Right">Derecha</option>
+            <option value="Left">Izquierda</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Tolerancia <output id="sensOut">1.0</output></span>
+          <input id="sensRange" type="range" min="0.6" max="1.8" step="0.1" value="1" />
+        </label>
+        <label class="field">
+          <span>Tiempo para escribir <output id="holdOut">0,8 s</output></span>
+          <input id="holdRange" type="range" min="400" max="1600" step="100" value="800" />
+        </label>
+        <div class="kb-files">
+          <button id="exportBtn" class="btn btn-ghost btn-sm" type="button" disabled>Exportar</button>
+          <button id="importBtn" class="btn btn-ghost btn-sm" type="button">Importar</button>
+          <button id="resetBtn" class="btn btn-ghost btn-sm btn-danger" type="button" disabled>Borrar todo</button>
+          <input id="importFile" type="file" accept="application/json,.json" hidden />
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Detalle por mano ===== -->
+    <section class="hands-detail">
+      <div class="card hand-card" id="handCard-Right">
+        <div class="card-head"><h2>Mano derecha</h2><span class="pill pill-off small" data-role="presence"><span class="dot"></span><span>No detectada</span></span></div>
+        <div class="hand-body" data-role="body"></div>
+      </div>
+      <div class="card hand-card" id="handCard-Left">
+        <div class="card-head"><h2>Mano izquierda</h2><span class="pill pill-off small" data-role="presence"><span class="dot"></span><span>No detectada</span></span></div>
+        <div class="hand-body" data-role="body"></div>
+      </div>
+    </section>
+
+    <!-- ===== Avanzado: señas con movimiento (palabras) ===== -->
+    <section class="card capture-card">
+      <details>
+        <summary>
+          <div>
+            <h2>Avanzado: modelo de palabras LSP</h2>
+            <p>Captura de secuencias para entrenar un modelo de señas completas (no letras) con TensorFlow.</p>
+          </div>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="capture-body">
+          <div class="recognizer-status" id="recStatus" data-state="pending">
+            <span class="dot"></span>
+            <div>
+              <strong id="recStatusTitle">Modelo de palabras pendiente</strong>
+              <p id="recStatusText">No hay un modelo de palabras LSP integrado. El teclado dactilológico funciona de forma independiente.</p>
+            </div>
+          </div>
+          <p class="hint">Cada muestra son <strong id="capLen">30</strong> cuadros con <strong id="capFeat">132</strong> valores por cuadro. Úsalo solo con señas validadas por personas sordas usuarias de LSP o intérpretes certificados.</p>
+          <div class="capture-row">
+            <input id="capLabel" class="input" type="text" placeholder="Etiqueta de la seña (ej. HOLA)" maxlength="40" autocomplete="off" />
+            <button id="capRecordBtn" class="btn btn-secondary" type="button" disabled>Grabar muestra</button>
+            <button id="capDownloadBtn" class="btn btn-ghost" type="button" disabled>Descargar JSON</button>
+          </div>
+          <p class="hint" id="capStatus">Activa la cámara para grabar. Muestras en memoria: 0</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><span class="logo small">seña<span class="logo-dot">.</span></span> · Procesamiento local con MediaPipe Hand Landmarker · v<span id="appVersion">1.1.0</span></p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="helpDialog" class="dialog">
+    <form method="dialog" class="dialog-inner">
+      <h2>¿Cómo escribir con señas?</h2>
+      <ol>
+        <li><strong>Activa la cámara</strong> y acepta el permiso. La página debe abrirse con <code>https://</code> o <code>localhost</code>.</li>
+        <li><strong>Entrena el alfabeto una vez:</strong> pasa a «Entrenar», pulsa «Entrenar pendientes» y haz cada letra del alfabeto dactilológico LSP cuando aparezca en pantalla. Mantén la forma durante 2 segundos; en las letras con movimiento, repítelo varias veces.</li>
+        <li><strong>Escribe:</strong> vuelve a «Escribir», haz una letra y mantenla hasta que el anillo se complete. Para repetir una letra (por ejemplo «LL»), baja la mano o cambia de forma un momento y vuelve a hacerla.</li>
+        <li>También puedes entrenar las teclas <strong>Espacio</strong> y <strong>Borrar</strong> con la configuración de mano que prefieras.</li>
+      </ol>
+      <h3>Sobre la precisión</h3>
+      <p>seña. no trae un alfabeto pre-entrenado: compara tu mano con las muestras de referencia guardadas en este navegador. Funciona mejor cuando las muestras las graba la misma persona que deletrea. Si graba una persona sorda usuaria de LSP o un intérprete, puedes <strong>exportarlas</strong> y compartirlas o publicarlas con la web.</p>
+      <p>Si no reconoce una letra, sube la <strong>tolerancia</strong>. Si confunde letras, bájala o graba más muestras de esas letras.</p>
+      <h3>Privacidad</h3>
+      <p>El video se procesa en tu dispositivo. Las muestras son coordenadas de la mano (no imágenes) y se guardan solo en este navegador.</p>
+      <div class="dialog-actions"><button class="btn btn-primary" value="close">Entendido</button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js?v=1.1.0"></script>
+</body>
+</html>
